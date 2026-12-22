@@ -87,7 +87,7 @@ def pull_injuries(season):
     Weekly injury reports as a list of dicts (empty if unavailable).
 
     Deliberately does NOT fall back to a prior season. analyze.py matches
-    injuries on any row with a report_status, so a prior season's reports
+    injuries by week number but not season, so a prior season's reports
     would surface last year's injuries as if they were current — worse than
     showing none. Sleeper's own injury_status covers the current week.
     """

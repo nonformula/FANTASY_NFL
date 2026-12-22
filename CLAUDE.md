@@ -71,7 +71,7 @@ nflverse publishes data only after games are played, so **early in a season the 
 `_load_with_fallback` in `pull_stats.py` absorbs both failure modes by walking back up to `MAX_FALLBACK_SEASONS` years. Consequences worth preserving:
 
 - **Stats fall back** to the prior season and the report header says so. `pull_stats.LAST_STATS_SEASON` records what actually resolved; `generate_markdown` reads it to emit the note. Without that label, last year's totals read as current form.
-- **Injuries deliberately do NOT fall back.** `get_injury_status` matches any row with a `report_status` regardless of week, so a prior season's reports would surface last year's injuries as current — it flagged Burrow "Out (Toe)" and Nacua "Out (Ankle)" from 2025 finals. `pull_injuries` discards a fallback result and returns `[]`, leaving Sleeper's own live `injury_status` as the source. Do not "fix" this by enabling the fallback.
+- **Injuries deliberately do NOT fall back.** `get_injury_status` matches on week number but not season, so a prior season's reports would surface last year's injuries as current — an earlier version flagged Burrow "Out (Toe)" and Nacua "Out (Ankle)" from 2025 finals. `pull_injuries` discards a fallback result and returns `[]`, leaving Sleeper's own live `injury_status` as the source. Do not "fix" this by enabling the fallback.
 
 ### Contract between `analyze.py` and `pull_stats.py`
 
@@ -120,6 +120,8 @@ real output, not an exact league score. Don't "simplify" this back to reading `f
 Every read is a `.get()` with a falsy fallback, so a partial dict degrades gracefully rather than raising. Note the nflverse column for QB picks is `passing_interceptions`; `summarize_player` remaps it to the `interceptions` key `format_player_line` expects.
 
 `pull_injuries` dicts are probed permissively in `get_injury_status` (`analyze.py`) — name under `full_name` **or** `player_name`, status under `report_status` **or** `game_status`, injury text under `report_primary_injury` **or** `primary_injury` — because nflverse column naming varies by feed. Keep that tolerance when editing.
+
+**Only the current week's injury rows count, and Sleeper wins conflicts.** The nflverse feed holds every week of the season, so `get_injury_status` must filter on `week`; it once accepted any row with a `report_status`, which showed Nacua as "Questionable (Hip)" in week 16 while Sleeper had them on IR. `resolve_injury` prefers Sleeper's live status, and uses the nflverse row for the body part when the two agree or as the status when Sleeper has none.
 
 ## Architecture
 

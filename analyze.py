@@ -54,15 +54,33 @@ def get_team_schedule(schedule, team, week):
 
 
 def get_injury_status(injuries, player_name, week):
-    """Check injury report for a player."""
+    """This week's nflverse injury report for a player, or None.
+
+    Only rows for `week` count: the feed holds every week of the season, and an
+    older row would present a healed (or since worsened) injury as current.
+    """
     for inj in injuries:
-        if (inj.get("full_name") == player_name or inj.get("player_name") == player_name):
-            if inj.get("week") == week or inj.get("report_status"):
-                status = inj.get("report_status", inj.get("game_status", ""))
-                desc = inj.get("report_primary_injury", inj.get("primary_injury", ""))
-                if status:
-                    return f"{status} ({desc})" if desc else status
+        if inj.get("week") != week:
+            continue
+        if player_name in (inj.get("full_name"), inj.get("player_name")):
+            status = inj.get("report_status") or inj.get("game_status")
+            desc = inj.get("report_primary_injury") or inj.get("primary_injury")
+            if status:
+                return f"{status} ({desc})" if desc else status
     return None
+
+
+def resolve_injury(live_status, report):
+    """Combine Sleeper's live status with this week's nflverse report.
+
+    Sleeper wins when they disagree (it carries IR and late changes). The report
+    adds the body part when they agree, and fills in when Sleeper has nothing.
+    """
+    if not live_status:
+        return report
+    if report and report.split(" (")[0].lower() == live_status.lower():
+        return report
+    return live_status
 
 
 def build_weekly_report(config):
@@ -107,9 +125,9 @@ def build_weekly_report(config):
         matchup = get_team_schedule(schedule, team, week) if schedule else "?"
 
         # Get injury info
-        injury = get_injury_status(injuries, name, week)
-        if not injury and player.get("injury_status"):
-            injury = player["injury_status"]
+        injury = resolve_injury(
+            player.get("injury_status"), get_injury_status(injuries, name, week)
+        )
 
         entry = {
             "name": name,
