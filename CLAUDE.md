@@ -121,7 +121,7 @@ Every read is a `.get()` with a falsy fallback, so a partial dict degrades grace
 
 `pull_injuries` dicts are probed permissively in `get_injury_status` (`analyze.py`) — name under `full_name` **or** `player_name`, status under `report_status` **or** `game_status`, injury text under `report_primary_injury` **or** `primary_injury` — because nflverse column naming varies by feed. Keep that tolerance when editing.
 
-**Only the current week's injury rows count, and Sleeper wins conflicts.** The nflverse feed holds every week of the season, so `get_injury_status` must filter on `week`; it once accepted any row with a `report_status`, which showed Nacua as "Questionable (Hip)" in week 16 while Sleeper had them on IR. `resolve_injury` prefers Sleeper's live status, and uses the nflverse row for the body part when the two agree or as the status when Sleeper has none.
+**Only the current week's injury rows count, and the more severe status wins conflicts.** The nflverse feed holds every week of the season, so `get_injury_status` must filter on `week`; it once accepted any row with a `report_status`, which showed Nacua as "Questionable (Hip)" in week 16 while Sleeper had them on IR. `resolve_injury` keeps the more severe of the two statuses (IR/PUP/other > Out > Doubtful > Questionable). Don't make Sleeper win outright: its status comes from the 24h player cache, so a stale "Questionable" would hide a fresh "Out". The nflverse row wins ties (it carries the body part) and stands alone when Sleeper has no status or `"NA"`, which is not a designation.
 
 ## Architecture
 

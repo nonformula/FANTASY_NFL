@@ -70,15 +70,26 @@ def get_injury_status(injuries, player_name, week):
     return None
 
 
-def resolve_injury(live_status, report):
-    """Combine Sleeper's live status with this week's nflverse report.
+# How strongly each status says "do not start". Anything unlisted (IR, PUP, Sus,
+# ...) means the player is unavailable, so it ranks above all of these.
+INJURY_SEVERITY = {"questionable": 1, "doubtful": 2, "out": 3}
 
-    Sleeper wins when they disagree (it carries IR and late changes). The report
-    adds the body part when they agree, and fills in when Sleeper has nothing.
+
+def _injury_severity(status):
+    return INJURY_SEVERITY.get(status.split(" (")[0].lower(), 4)
+
+
+def resolve_injury(live_status, report):
+    """Combine Sleeper's status with this week's nflverse report.
+
+    The more severe status wins: Sleeper carries IR, but its player DB is cached
+    for up to 24h, so it can lag a report that has since ruled a player out. On
+    a tie the report wins, since it adds the body part. Sleeper's "NA" is not a
+    designation and counts as no status.
     """
-    if not live_status:
+    if not live_status or live_status.upper() == "NA":
         return report
-    if report and report.split(" (")[0].lower() == live_status.lower():
+    if report and _injury_severity(report) >= _injury_severity(live_status):
         return report
     return live_status
 
